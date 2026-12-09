@@ -20,16 +20,16 @@
   button:hover{background:#ffd966}
   button:active{transform:scale(.97)}
   #controls{display:none;margin-top:16px;width:min(720px,100%);justify-content:center}
-  #jumpBtn{position:relative;width:min(340px,100%);height:68px;padding:0 22px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffd84d 0%,#f5a623 100%);color:#2a1a00;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 0 #b87308,0 12px 24px rgba(0,0,0,.42),inset 0 2px 1px rgba(255,255,255,.6);cursor:pointer;touch-action:none;transition:transform .06s ease,box-shadow .06s ease,filter .1s ease}
+  #jumpBtn{position:relative;width:min(340px,100%);height:64px;padding:0 22px;border:1.5px solid rgba(255,255,255,.26);border-radius:18px;background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 16px rgba(0,0,0,.15);cursor:pointer;touch-action:none;transition:transform .06s ease,background .1s ease,border-color .1s ease}
   #jumpBtn .j-left{display:flex;align-items:center;gap:12px}
-  #jumpBtn .j-icon{width:36px;height:36px;border-radius:11px;background:rgba(42,26,0,.14);display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1}
+  #jumpBtn .j-icon{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1}
   #jumpBtn .j-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
   #jumpBtn .j-title{font-size:18px;font-weight:800;letter-spacing:.5px}
-  #jumpBtn .j-sub{font-size:11px;font-weight:600;opacity:.75}
+  #jumpBtn .j-sub{font-size:11px;font-weight:600;opacity:.72}
   #jumpBtn .j-dots{display:flex;gap:6px;align-items:center}
-  #jumpBtn .j-dot{width:11px;height:11px;border-radius:50%;background:rgba(42,26,0,.22);border:1.5px solid rgba(42,26,0,.35);transition:transform .12s ease,background .12s ease}
-  #jumpBtn .j-dot.on{background:#fff;border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.9);transform:scale(1.1)}
-  #jumpBtn.pressed,#jumpBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #b87308,0 4px 10px rgba(0,0,0,.35),inset 0 2px 1px rgba(255,255,255,.4);filter:brightness(1.03)}
+  #jumpBtn .j-dot{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.38);transition:transform .12s ease,background .12s ease}
+  #jumpBtn .j-dot.on{background:rgba(255,255,255,.95);border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.75);transform:scale(1.1)}
+  #jumpBtn.pressed,#jumpBtn:active{transform:scale(.97);background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.5);box-shadow:0 2px 8px rgba(0,0,0,.12)}
   @media (pointer:coarse),(hover:none){#controls{display:flex}}
   @media (max-height:480px){
     h1,p{display:none}
