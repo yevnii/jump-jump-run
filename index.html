@@ -396,10 +396,29 @@ function drawProgress(){
     drawStar(sx2,sy2,i===level?6.5:5.2);
   }
 }
+function drawGround(lv){
+  const th=THEMES[lv-1];
+  ctx.fillStyle=th.ground;ctx.fillRect(0,GROUND,720,50);
+  // 위쪽은 밝고 아래쪽으로 갈수록 깊어지는 잔디 그라데이션
+  const topGlow=ctx.createLinearGradient(0,GROUND,0,GROUND+10);
+  topGlow.addColorStop(0,'rgba(255,255,255,.26)');topGlow.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=topGlow;ctx.fillRect(0,GROUND,720,10);
+  const depth=ctx.createLinearGradient(0,GROUND+8,0,300);
+  depth.addColorStop(0,'rgba(0,0,0,0)');depth.addColorStop(1,'rgba(0,0,0,.48)');
+  ctx.fillStyle=depth;ctx.fillRect(0,GROUND+8,720,50);
+  // 흘러가는 작은 잔디 잎
+  ctx.fillStyle=th.ground;
+  const off=dist%48;
+  for(let x=-off;x<720;x+=48){
+    if(running&&obs.some(o=>o.type==='pit'&&x+24>o.x&&x<o.x+o.w))continue;
+    ctx.beginPath();ctx.moveTo(x,GROUND);ctx.lineTo(x+4,GROUND-6);ctx.lineTo(x+8,GROUND);ctx.fill();
+    ctx.beginPath();ctx.moveTo(x+18,GROUND);ctx.lineTo(x+21,GROUND-4);ctx.lineTo(x+24,GROUND);ctx.fill();
+  }
+}
 function drawEnding(){
   frame++;
   drawBg();
-  ctx.fillStyle=THEMES[MAX-1].ground;ctx.fillRect(0,GROUND,720,50);
+  drawGround(MAX);
   const t=frame*0.035;
   const bx=360+Math.sin(t*0.85)*170,by=115+Math.sin(t*1.7)*26,tilt=Math.cos(t*0.85)*0.22;
   // 반짝이는 비행 꼬리 별빛
@@ -439,7 +458,7 @@ function endingLoop(){
 }
 function draw(){
   drawBg();
-  ctx.fillStyle=THEMES[level-1].ground;ctx.fillRect(0,GROUND,720,50);
+  drawGround(level);
   for(const o of obs){
     const y=o.y-(o.lift||0);
     if(o.type==='pit'){ctx.fillStyle='#0d0f18';ctx.fillRect(o.x,GROUND,o.w,50);continue;}
