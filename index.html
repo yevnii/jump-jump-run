@@ -14,6 +14,8 @@
   p{margin:0 0 12px;color:#bcd;font-size:clamp(12px,3.2vw,16px);text-align:center}
   #wrap{position:relative;width:min(720px,100%);touch-action:none}
   canvas{background:#87ceeb;border-radius:8px;display:block;width:100%;height:auto;touch-action:none}
+  #pauseBtn{position:absolute;top:8px;right:8px;z-index:10;display:none;width:36px;height:36px;padding:0;border:1.5px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font-size:15px;line-height:1;align-items:center;justify-content:center}
+  #pauseBtn:hover{background:rgba(0,0,0,.42)}
   #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:8px;padding:8px 12px}
   #overlay.ending{background:rgba(0,0,0,.15);justify-content:flex-end;padding-bottom:14px}
   #msg{text-align:center;white-space:pre-line;line-height:1.35;padding:0 8px;font-size:clamp(13px,3.8vw,24px);margin-bottom:clamp(8px,2vw,14px);font-weight:bold;word-break:keep-all}
@@ -54,6 +56,7 @@
 <p>스페이스바(3단 점프) · ↓ 방향키(납작해지기)로 장애물을 피하세요!</p>
 <div id="wrap">
   <canvas id="c" width="720" height="300"></canvas>
+  <button id="pauseBtn" type="button" aria-label="일시정지">⏸</button>
   <div id="overlay">
     <div id="stageStars" aria-label="총 10단계 진행 별"></div>
     <div id="msg">jump &amp; go</div>
@@ -82,7 +85,7 @@
 </div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const overlay=document.getElementById('overlay'),msg=document.getElementById('msg'),btn=document.getElementById('startBtn'),stageStars=document.getElementById('stageStars');
+const overlay=document.getElementById('overlay'),msg=document.getElementById('msg'),btn=document.getElementById('startBtn'),stageStars=document.getElementById('stageStars'),pauseBtn=document.getElementById('pauseBtn');
 const renderStageStars=(cleared,cur)=>{
   if(!stageStars)return;
   let html='';
@@ -109,7 +112,7 @@ const THEMES=[
   {top:'#040614',bot:'#1b2254',ground:'#172e22',moon:[600,56,26]}
 ];
 const STARS=Array.from({length:75},()=>({x:Math.random()*720,y:Math.random()*200,ph:Math.random()*6.28,r:1+Math.random()*1.7}));
-let p,obs,coins,pops,dist,running=false,ending=false,raf,level=1,next=0,frame=0,totalCoins=0,stageStartCoins=0;
+let p,obs,coins,pops,dist,running=false,paused=false,ending=false,raf,level=1,next=0,frame=0,totalCoins=0,stageStartCoins=0;
 const HINTS={
   2:'낮게 나는 새가 나와요! ↓ 방향키로 납작해지거나 점프로 피하세요.',
   3:'아주 높은 장애물은 더블 점프로 넘으세요!',
@@ -187,7 +190,10 @@ function reset(){
         obs.push({type:'ground',shape:shape(),x,w,h,y:GROUND-h});
         x+=w+(i<n-1?Math.min(sp*6.5,48):0);
       }
-      if(Math.random()<0.55)coins.push({x:(sx+x)/2,y:GROUND-76,r:10,got:false});
+      if(Math.random()<0.55){
+        const cx=(sx+x)/2;
+        coins.push({x:cx,y:GROUND-82,r:10,got:false},{x:cx,y:GROUND-114,r:10,got:false});
+      }
     }
     const g=gap();
     if(Math.random()<0.55){
@@ -207,12 +213,13 @@ function jump(){
 addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();jump();}
   if(e.code==='ArrowDown'){e.preventDefault();if(running){p.duck=true;if(duckBtn)duckBtn.classList.add('pressed');}}
+  if(e.code==='KeyP'||e.code==='Escape'){if(running||paused)togglePause();}
 });
 addEventListener('keyup',e=>{
   if(e.code==='ArrowDown'&&p){p.duck=false;if(duckBtn)duckBtn.classList.remove('pressed');}
 });
 document.addEventListener('pointerdown',e=>{
-  if(!running||e.target===btn)return;
+  if(!running||e.target===btn||(pauseBtn&&pauseBtn.contains(e.target)))return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
   if(duckBtn&&duckBtn.contains(e.target)){p.duck=true;duckBtn.classList.add('pressed');return;}
   if(jumpBtn&&jumpBtn.contains(e.target))jumpBtn.classList.add('pressed');
@@ -222,8 +229,25 @@ const releaseBtn=()=>{if(p)p.duck=false;if(jumpBtn)jumpBtn.classList.remove('pre
 document.addEventListener('pointerup',releaseBtn);
 document.addEventListener('pointercancel',releaseBtn);
 document.addEventListener('touchstart',e=>{if(running)e.preventDefault();},{passive:false});
+function togglePause(){
+  if(ending)return;
+  if(running){
+    running=false;paused=true;cancelAnimationFrame(raf);
+    pauseBtn.textContent='▶';
+    renderStageStars(level-1,level);
+    msg.textContent='⏸ 일시정지 ('+level+' / '+MAX+'단계)';
+    btn.textContent='계속하기';
+    overlay.style.display='flex';
+  }else if(paused){
+    paused=false;running=true;
+    pauseBtn.textContent='⏸';
+    overlay.style.display='none';btn.blur();loop();
+  }
+}
+pauseBtn.onclick=togglePause;
 function end(win){
-  running=false;cancelAnimationFrame(raf);
+  running=false;paused=false;cancelAnimationFrame(raf);
+  pauseBtn.style.display='none';pauseBtn.textContent='⏸';
   overlay.classList.remove('ending');
   if(win&&level<MAX){
     sfx('win');stageStartCoins=totalCoins;
@@ -246,7 +270,7 @@ function end(win){
   }
   overlay.style.display='flex';
 }
-function start(){ensureAudio();ending=false;cancelAnimationFrame(raf);overlay.classList.remove('ending');if(next){if(next===1&&level===MAX)totalCoins=0;level=next;}reset();running=true;overlay.style.display='none';btn.blur();loop();}
+function start(){ensureAudio();if(paused){togglePause();return;}ending=false;cancelAnimationFrame(raf);overlay.classList.remove('ending');if(next){if(next===1&&level===MAX)totalCoins=0;level=next;}reset();running=true;paused=false;pauseBtn.style.display='flex';pauseBtn.textContent='⏸';overlay.style.display='none';btn.blur();loop();}
 btn.onclick=start;
 function loop(){
   if(!running)return;
@@ -483,9 +507,9 @@ function draw(){
   const remain=GOAL-dist;
   if(remain<720){ctx.fillStyle='#fff';ctx.fillRect(remain+p.x,GROUND-90,6,90);ctx.fillStyle='#e91e63';ctx.fillRect(remain+p.x+6,GROUND-90,34,22);}
   drawProgress();
-  // 오른쪽 상단 코인 카운터
-  drawCoin({x:656,y:18,r:8});
-  ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText('× '+totalCoins,670,24);
+  // 오른쪽 상단 코인 카운터 (일시정지 버튼 왼쪽에 여유 있게 배치)
+  drawCoin({x:600,y:21,r:8});
+  ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText('× '+totalCoins,614,27);
 }
 renderStageStars(0,1);reset();draw();
 </script>
