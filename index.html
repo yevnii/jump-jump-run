@@ -168,7 +168,7 @@ function reset(){
       x+=44;
     }else if(kind==='tall'){
       const h=130+Math.random()*20;obs.push({type:'tall',shape:shape(),x,w:30,h,y:GROUND-h});
-      if(Math.random()<0.6)coins.push({x:x+15,y:GROUND-h-34,r:10,got:false});
+      if(Math.random()<0.6)coins.push({x:x+15,y:GROUND-h-18,r:10,got:false});
       x+=30;
     }else if(kind==='mover'){
       const h=34+Math.random()*16;
@@ -177,7 +177,7 @@ function reset(){
       x+=30;
     }else if(kind==='pit'){
       const w=130+Math.random()*70;obs.push({type:'pit',x,w,h:0,y:GROUND});
-      for(let i=0;i<3;i++)coins.push({x:x+w*(0.25+i*0.25),y:GROUND-68-(i===1?22:0),r:10,got:false});
+      for(let i=0;i<3;i++)coins.push({x:x+w*(0.25+i*0.25),y:GROUND-56-(i===1?20:0),r:10,got:false});
       x+=w;
     }else{
       let n=1;
@@ -187,7 +187,7 @@ function reset(){
         obs.push({type:'ground',shape:shape(),x,w,h,y:GROUND-h});
         x+=w+(i<n-1?Math.min(sp*6.5,48):0);
       }
-      if(Math.random()<0.55)coins.push({x:(sx+x)/2,y:GROUND-92,r:10,got:false});
+      if(Math.random()<0.55)coins.push({x:(sx+x)/2,y:GROUND-76,r:10,got:false});
     }
     const g=gap();
     if(Math.random()<0.55){
@@ -271,7 +271,7 @@ function loop(){
     c.x-=speed;
     if(c.got)continue;
     const dx=Math.max(p.x,Math.min(c.x,p.x+p.w))-c.x,dy=Math.max(py,Math.min(c.y,py+ph))-c.y;
-    if(dx*dx+dy*dy<c.r*c.r){c.got=true;totalCoins++;sfx('coin');pops.push({x:c.x,y:c.y-6,life:24});}
+    if(dx*dx+dy*dy<(c.r+6)*(c.r+6)){c.got=true;totalCoins++;sfx('coin');pops.push({x:c.x,y:c.y-6,life:24});}
   }
   for(let i=pops.length-1;i>=0;i--){pops[i].y-=1;if(--pops[i].life<=0)pops.splice(i,1);}
   if(dist>=GOAL)return end(true);
