@@ -112,7 +112,7 @@ const THEMES=[
   {top:'#040614',bot:'#1b2254',ground:'#172e22',moon:[600,56,26]}
 ];
 const STARS=Array.from({length:75},()=>({x:Math.random()*720,y:Math.random()*200,ph:Math.random()*6.28,r:1+Math.random()*1.7}));
-let p,obs,coins,pops,smashed,starBursts,dist,running=false,paused=false,ending=false,raf,level=1,next=0,frame=0,totalCoins=0,stageStartCoins=0,fever=0,feverCharge=0,stageStartCharge=0;
+let p,obs,coins,pops,smashed,starBursts,dist,running=false,paused=false,ending=false,raf,level=1,next=0,frame=0,totalCoins=0,stageStartCoins=0,fever=0,grace=0,feverCharge=0,stageStartCharge=0;
 const HINTS={
   2:'낮게 나는 새가 나와요! ↓ 방향키로 납작해지거나 점프로 피하세요.',
   3:'아주 높은 장애물은 더블 점프로 넘으세요!',
@@ -156,7 +156,7 @@ function sfx(k){
 function reset(){
   p={x:60,y:GROUND-40,w:36,h:40,vy:0,on:true,jumps:0,duck:false};
   updateDots();
-  obs=[];coins=[];pops=[];smashed=[];starBursts=[];dist=0;frame=0;fever=0;
+  obs=[];coins=[];pops=[];smashed=[];starBursts=[];dist=0;frame=0;fever=0;grace=0;
   const sp=spd(level),secs=10+(level-1)*1.5;
   GOAL=Math.round(sp*60*secs);let x=600;
   const gap=()=>sp*Math.max(46,56-level)+Math.random()*sp*(22+level*1.2);
@@ -294,13 +294,14 @@ function start(){ensureAudio();if(paused){togglePause();return;}ending=false;can
 btn.onclick=start;
 function loop(){
   if(!running)return;
-  if(fever>0)fever--;
+  if(fever>0){if(--fever===0)grace=90;}
+  else if(grace>0)grace--;
   const speed=spd(level)*(fever>0?1.45:1);dist+=speed;
   frame++;
   p.vy+=p.duck?1.6:0.7;p.y+=p.vy;
   if(p.y>=GROUND-p.h){
     const cx=p.x+p.w/2;
-    if(fever===0&&obs.some(o=>o.type==='pit'&&cx>o.x&&cx<o.x+o.w))return end(false);
+    if(fever===0&&grace===0&&obs.some(o=>o.type==='pit'&&cx>o.x&&cx<o.x+o.w))return end(false);
     p.y=GROUND-p.h;p.vy=0;p.on=true;p.jumps=0;updateDots();
   }
   const ph=p.duck?20:p.h,py=p.y+(p.h-ph);
@@ -314,7 +315,7 @@ function loop(){
     const dx=Math.max(p.x,Math.min(c.x,p.x+p.w))-c.x,dy=Math.max(py,Math.min(c.y,py+ph))-c.y;
     if(dx*dx+dy*dy<(c.r+6)*(c.r+6)){
       c.got=true;totalCoins++;sfx('coin');pops.push({x:c.x,y:c.y-6,life:24});
-      if(fever===0&&++feverCharge>=10){feverCharge=0;fever=120;sfx('fever');pops.push({x:p.x+8,y:p.y-18,life:42,txt:'★ FEVER!'});}
+      if(fever===0&&++feverCharge>=10){feverCharge=0;grace=0;fever=120;sfx('fever');pops.push({x:p.x+8,y:p.y-18,life:42,txt:'★ FEVER!'});}
     }
   }
   for(let i=pops.length-1;i>=0;i--){pops[i].y-=1;if(--pops[i].life<=0)pops.splice(i,1);}
@@ -326,6 +327,7 @@ function loop(){
     if(o.type==='pit')continue;
     const y=o.y-(o.lift||0);
     if(p.x+p.w-4>o.x&&p.x+4<o.x+o.w&&py+ph>y&&py+2<y+o.h){
+      if(grace>0&&fever===0)continue;
       spawnStars(o.x+o.w/2,y+o.h/2,fever>0?14:16);
       if(fever>0){
         o.gone=true;sfx('smash');
@@ -398,9 +400,11 @@ function drawTree(o,y,cols){
   }
 }
 function drawBean(){
-  // 실버그레이 콩 캐릭터 (피버 중엔 빛나는 별콩 오라!)
+  // 실버그레이 콩 캐릭터 (피버 중엔 별콩, 피버 직후엔 반투명 깜빡이는 투명콩!)
   const flat=p.duck,dh=flat?20:p.h,dw=flat?p.w+12:p.w;
   const py=p.y+(p.h-dh),cx=p.x+p.w/2,cy=py+dh/2;
+  ctx.save();
+  if(grace>0&&fever===0)ctx.globalAlpha=frame%8<4?0.32:0.62;
   if(fever>0){
     const r=26+Math.sin(frame*0.4)*4;
     ctx.fillStyle='rgba(255,220,70,.38)';ctx.beginPath();ctx.arc(cx,cy,r,0,6.28);ctx.fill();
@@ -427,6 +431,7 @@ function drawBean(){
   ctx.fillStyle='rgba(255,130,150,.7)';
   ctx.beginPath();ctx.arc(cx+2,ey+5,2.8,0,6.28);ctx.fill();
   ctx.beginPath();ctx.arc(cx+15,ey+5,2.8,0,6.28);ctx.fill();
+  ctx.restore();
 }
 function drawStar(x,y,r){
   ctx.beginPath();
@@ -569,12 +574,12 @@ function draw(){
   // 오른쪽 상단 코인 카운터 & 별빛 피버 게이지
   drawCoin({x:600,y:21,r:8});
   ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText('× '+totalCoins,614,27);
-  const fRatio=fever>0?fever/120:feverCharge/10;
+  const fRatio=fever>0?fever/120:grace>0?grace/90:feverCharge/10;
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(588,35,84,8);
-  ctx.fillStyle=fever>0?(frame%8<4?'#fff':'#ffd54f'):'#ffe066';
+  ctx.fillStyle=fever>0?(frame%8<4?'#fff':'#ffd54f'):grace>0?'rgba(255,255,255,.78)':'#ffe066';
   ctx.fillRect(588,35,84*Math.min(fRatio,1),8);
   ctx.font='bold 10px sans-serif';ctx.fillStyle='#fff';
-  ctx.fillText(fever>0?'★ FEVER!':'★ '+feverCharge+'/10',540,43);
+  ctx.fillText(fever>0?'★ FEVER!':grace>0?'✨ SAFE!':'★ '+feverCharge+'/10',540,43);
 }
 renderStageStars(0,1);reset();draw();
 </script>
