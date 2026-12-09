@@ -169,16 +169,17 @@ function reset(){
     const sx=x;
     if(kind==='bird'){
       obs.push({type:'bird',x,w:44,h:28,y:GROUND-58});
-      if(Math.random()<0.65)coins.push({x:x+22,y:GROUND-14,r:10,got:false});
+      if(Math.random()<0.85)coins.push({x:x+10,y:GROUND-14,r:10,got:false},{x:x+34,y:GROUND-14,r:10,got:false});
       x+=44;
     }else if(kind==='tall'){
       const h=130+Math.random()*20;obs.push({type:'tall',shape:shape(),x,w:30,h,y:GROUND-h});
-      if(Math.random()<0.6)coins.push({x:x+15,y:GROUND-h-18,r:10,got:false});
+      if(Math.random()<0.85)coins.push({x:x+15,y:GROUND-h-18,r:10,got:false},{x:x+15,y:GROUND-h-46,r:10,got:false});
       x+=30;
     }else if(kind==='mover'){
-      const h=34+Math.random()*16;
-      if(Math.random()<0.5)obs.push({type:'rush',shape:shape(),x,w:30,h,y:GROUND-h});
+      const h=34+Math.random()*16,isRush=Math.random()<0.5;
+      if(isRush)obs.push({type:'rush',shape:shape(),x,w:30,h,y:GROUND-h});
       else obs.push({type:'hop',shape:shape(),x,w:30,h,y:GROUND-h,ph:Math.random()*6.28,lift:0});
+      if(Math.random()<0.8)coins.push({x:x+15,y:isRush?GROUND-86:GROUND-118,r:10,got:false});
       x+=30;
     }else if(kind==='pit'){
       const w=130+Math.random()*70;obs.push({type:'pit',x,w,h:0,y:GROUND});
@@ -192,15 +193,15 @@ function reset(){
         obs.push({type:'ground',shape:shape(),x,w,h,y:GROUND-h});
         x+=w+(i<n-1?Math.min(sp*6.5,48):0);
       }
-      if(Math.random()<0.55){
+      if(Math.random()<0.85){
         const cx=(sx+x)/2;
         coins.push({x:cx,y:GROUND-82,r:10,got:false},{x:cx,y:GROUND-114,r:10,got:false});
       }
     }
     const g=gap();
-    if(Math.random()<0.55){
-      const cnt=1+Math.floor(Math.random()*3),cx=x+g*0.35;
-      for(let i=0;i<cnt;i++)coins.push({x:cx+i*28,y:GROUND-26,r:10,got:false});
+    if(Math.random()<0.85){
+      const cnt=(level>=6?3:2)+Math.floor(Math.random()*2),cx=x+g*0.3;
+      for(let i=0;i<cnt;i++)coins.push({x:cx+i*28,y:GROUND-26-(i%2?14:0),r:10,got:false});
     }
     x+=g;
   }
