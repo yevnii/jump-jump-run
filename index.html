@@ -294,7 +294,7 @@ function start(){ensureAudio();if(paused){togglePause();return;}ending=false;can
 btn.onclick=start;
 function loop(){
   if(!running)return;
-  if(fever>0){if(--fever===0)grace=90;}
+  if(fever>0){if(--fever===0)grace=45;}
   else if(grace>0)grace--;
   const speed=spd(level)*(fever>0?1.45:1);dist+=speed;
   frame++;
@@ -574,7 +574,7 @@ function draw(){
   // 오른쪽 상단 코인 카운터 & 별빛 피버 게이지
   drawCoin({x:600,y:21,r:8});
   ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText('× '+totalCoins,614,27);
-  const fRatio=fever>0?fever/120:grace>0?grace/90:feverCharge/10;
+  const fRatio=fever>0?fever/120:grace>0?grace/45:feverCharge/10;
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(588,35,84,8);
   ctx.fillStyle=fever>0?(frame%8<4?'#fff':'#ffd54f'):grace>0?'rgba(255,255,255,.78)':'#ffe066';
   ctx.fillRect(588,35,84*Math.min(fRatio,1),8);
