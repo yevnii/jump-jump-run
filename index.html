@@ -2,18 +2,27 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>점프 점프 런!</title>
 <style>
-  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1e2a3a;color:#fff;font-family:sans-serif}
-  h1{margin:0 0 8px}
-  p{margin:4px 0 12px;color:#bcd}
-  #wrap{position:relative}
-  canvas{background:#87ceeb;border-radius:8px;display:block;max-width:95vw}
-  #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.5);border-radius:8px}
-  #msg{text-align:center;white-space:pre-line;line-height:1.4;padding:0 12px;font-size:24px;margin-bottom:14px;font-weight:bold}
-  button{font-size:20px;padding:10px 28px;border:0;border-radius:8px;background:#ffcc33;cursor:pointer;font-weight:bold}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overscroll-behavior:none;background:#1e2a3a;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));touch-action:manipulation}
+  h1{margin:0 0 6px;font-size:clamp(20px,5vw,32px);text-align:center}
+  p{margin:0 0 12px;color:#bcd;font-size:clamp(12px,3.2vw,16px);text-align:center}
+  #wrap{position:relative;width:min(720px,100%);touch-action:none}
+  canvas{background:#87ceeb;border-radius:8px;display:block;width:100%;height:auto;touch-action:none}
+  #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:8px;padding:8px 12px}
+  #msg{text-align:center;white-space:pre-line;line-height:1.35;padding:0 8px;font-size:clamp(13px,3.8vw,24px);margin-bottom:clamp(8px,2vw,14px);font-weight:bold;word-break:keep-all}
+  button{font-size:clamp(14px,3.6vw,20px);padding:clamp(7px,1.8vw,10px) clamp(18px,5vw,28px);border:0;border-radius:8px;background:#ffcc33;color:#1e2a3a;cursor:pointer;font-weight:bold;touch-action:manipulation}
   button:hover{background:#ffd966}
+  button:active{transform:scale(.97)}
+  #touchPad{display:none;margin-top:14px;width:min(720px,100%);padding:18px;border:2px dashed rgba(255,255,255,.25);border-radius:12px;background:rgba(255,255,255,.06);text-align:center;color:#dce8f5;font-size:16px;font-weight:bold;touch-action:none}
+  #touchPad:active{background:rgba(255,204,51,.2);border-color:#ffcc33}
+  @media (pointer:coarse){#touchPad{display:block}}
+  @media (max-height:480px){h1,p,#touchPad{display:none}}
 </style>
 </head>
 <body>
@@ -26,6 +35,7 @@
     <button id="startBtn">시작</button>
   </div>
 </div>
+<div id="touchPad">여기를 터치해서 점프! (2단 점프 가능)</div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const overlay=document.getElementById('overlay'),msg=document.getElementById('msg'),btn=document.getElementById('startBtn');
@@ -80,7 +90,12 @@ function jump(){
   else if(p.jumps<2){p.vy=-12;p.jumps=2;}
 }
 addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump();}});
-cv.addEventListener('pointerdown',jump);
+document.addEventListener('pointerdown',e=>{
+  if(!running||e.target===btn)return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  jump();
+});
+document.addEventListener('touchstart',e=>{if(running)e.preventDefault();},{passive:false});
 function end(win){
   running=false;cancelAnimationFrame(raf);
   if(win&&level<MAX){msg.textContent='🎉 '+level+'단계 성공!\n'+(level+1)+'단계: '+HINTS[level+1];btn.textContent=(level+1)+'단계 시작';next=level+1;}
