@@ -19,10 +19,26 @@
   button{font-size:clamp(14px,3.6vw,20px);padding:clamp(7px,1.8vw,10px) clamp(18px,5vw,28px);border:0;border-radius:8px;background:#ffcc33;color:#1e2a3a;cursor:pointer;font-weight:bold;touch-action:manipulation}
   button:hover{background:#ffd966}
   button:active{transform:scale(.97)}
-  #touchPad{display:none;margin-top:14px;width:min(720px,100%);padding:18px;border:2px dashed rgba(255,255,255,.25);border-radius:12px;background:rgba(255,255,255,.06);text-align:center;color:#dce8f5;font-size:16px;font-weight:bold;touch-action:none}
-  #touchPad:active{background:rgba(255,204,51,.2);border-color:#ffcc33}
-  @media (pointer:coarse){#touchPad{display:block}}
-  @media (max-height:480px){h1,p,#touchPad{display:none}}
+  #controls{display:none;margin-top:16px;width:min(720px,100%);justify-content:center}
+  #jumpBtn{position:relative;width:min(340px,100%);height:68px;padding:0 22px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffd84d 0%,#f5a623 100%);color:#2a1a00;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 0 #b87308,0 12px 24px rgba(0,0,0,.42),inset 0 2px 1px rgba(255,255,255,.6);cursor:pointer;touch-action:none;transition:transform .06s ease,box-shadow .06s ease,filter .1s ease}
+  #jumpBtn .j-left{display:flex;align-items:center;gap:12px}
+  #jumpBtn .j-icon{width:36px;height:36px;border-radius:11px;background:rgba(42,26,0,.14);display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1}
+  #jumpBtn .j-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+  #jumpBtn .j-title{font-size:18px;font-weight:800;letter-spacing:.5px}
+  #jumpBtn .j-sub{font-size:11px;font-weight:600;opacity:.75}
+  #jumpBtn .j-dots{display:flex;gap:6px;align-items:center}
+  #jumpBtn .j-dot{width:11px;height:11px;border-radius:50%;background:rgba(42,26,0,.22);border:1.5px solid rgba(42,26,0,.35);transition:transform .12s ease,background .12s ease}
+  #jumpBtn .j-dot.on{background:#fff;border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.9);transform:scale(1.1)}
+  #jumpBtn.pressed,#jumpBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #b87308,0 4px 10px rgba(0,0,0,.35),inset 0 2px 1px rgba(255,255,255,.4);filter:brightness(1.03)}
+  @media (pointer:coarse),(hover:none){#controls{display:flex}}
+  @media (max-height:480px){
+    h1,p{display:none}
+    #controls{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:auto;margin:0;z-index:20}
+    #jumpBtn{width:128px;height:54px;padding:0 14px;border-radius:15px}
+    #jumpBtn .j-icon{width:28px;height:28px;font-size:14px;border-radius:8px}
+    #jumpBtn .j-title{font-size:15px}
+    #jumpBtn .j-sub,#jumpBtn .j-dots{display:none}
+  }
 </style>
 </head>
 <body>
@@ -35,10 +51,26 @@
     <button id="startBtn">시작</button>
   </div>
 </div>
-<div id="touchPad">여기를 터치해서 점프! (2단 점프 가능)</div>
+<div id="controls">
+  <button id="jumpBtn" type="button" aria-label="점프">
+    <span class="j-left">
+      <span class="j-icon">▲</span>
+      <span class="j-text">
+        <span class="j-title">JUMP</span>
+        <span class="j-sub">탭해서 점프 · 2단 점프</span>
+      </span>
+    </span>
+    <span class="j-dots" id="jDots">
+      <span class="j-dot on"></span>
+      <span class="j-dot on"></span>
+    </span>
+  </button>
+</div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const overlay=document.getElementById('overlay'),msg=document.getElementById('msg'),btn=document.getElementById('startBtn');
+const jumpBtn=document.getElementById('jumpBtn'),jDots=document.querySelectorAll('#jDots .j-dot');
+const updateDots=()=>{const left=p?Math.max(0,2-p.jumps):2;jDots.forEach((d,i)=>d.classList.toggle('on',i<left));};
 const GROUND=250,MAX=5;let GOAL=3000;
 const spd=l=>5+(l-1)*0.9+(l===5?1:0);
 const THEMES=[
@@ -53,6 +85,7 @@ let p,obs,dist,running=false,raf,level=1,next=0,frame=0;
 const HINTS={2:'새가 날아와요! 점프하면 부딪히니 그대로 지나가세요.',3:'아주 높은 기둥은 더블 점프로 넘으세요!',4:'움직이는 장애물이 나와요. 갑자기 달려오고, 통통 튀어요!',5:'땅이 끊긴 구덩이를 점프로 건너세요!'};
 function reset(){
   p={x:60,y:GROUND-40,w:36,h:40,vy:0,on:true,jumps:0};
+  updateDots();
   obs=[];dist=0;frame=0;
   GOAL=level===5?5200:3000;let x=600;const sp=spd(level);
   const gap=()=>sp*(52-level*2-(level===5?5:0))+Math.random()*sp*(level===5?20:25);
@@ -88,13 +121,18 @@ function jump(){
   if(!running)return;
   if(p.on){p.vy=-13;p.on=false;p.jumps=1;}
   else if(p.jumps<2){p.vy=-12;p.jumps=2;}
+  updateDots();
 }
 addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump();}});
 document.addEventListener('pointerdown',e=>{
   if(!running||e.target===btn)return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(jumpBtn&&jumpBtn.contains(e.target))jumpBtn.classList.add('pressed');
   jump();
 });
+const releaseBtn=()=>jumpBtn&&jumpBtn.classList.remove('pressed');
+document.addEventListener('pointerup',releaseBtn);
+document.addEventListener('pointercancel',releaseBtn);
 document.addEventListener('touchstart',e=>{if(running)e.preventDefault();},{passive:false});
 function end(win){
   running=false;cancelAnimationFrame(raf);
@@ -113,7 +151,7 @@ function loop(){
   if(p.y>=GROUND-p.h){
     const cx=p.x+p.w/2;
     if(obs.some(o=>o.type==='pit'&&cx>o.x&&cx<o.x+o.w))return end(false);
-    p.y=GROUND-p.h;p.vy=0;p.on=true;p.jumps=0;
+    p.y=GROUND-p.h;p.vy=0;p.on=true;p.jumps=0;updateDots();
   }
   for(const o of obs){
     o.x-=speed;
