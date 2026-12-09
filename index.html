@@ -296,7 +296,7 @@ function loop(){
     const dx=Math.max(p.x,Math.min(c.x,p.x+p.w))-c.x,dy=Math.max(py,Math.min(c.y,py+ph))-c.y;
     if(dx*dx+dy*dy<(c.r+6)*(c.r+6)){
       c.got=true;totalCoins++;sfx('coin');pops.push({x:c.x,y:c.y-6,life:24});
-      if(fever===0&&++feverCharge>=10){feverCharge=0;fever=240;sfx('fever');pops.push({x:p.x+8,y:p.y-18,life:42,txt:'★ FEVER!'});}
+      if(fever===0&&++feverCharge>=10){feverCharge=0;fever=120;sfx('fever');pops.push({x:p.x+8,y:p.y-18,life:42,txt:'★ FEVER!'});}
     }
   }
   for(let i=pops.length-1;i>=0;i--){pops[i].y-=1;if(--pops[i].life<=0)pops.splice(i,1);}
@@ -543,7 +543,7 @@ function draw(){
   // 오른쪽 상단 코인 카운터 & 별빛 피버 게이지
   drawCoin({x:600,y:21,r:8});
   ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText('× '+totalCoins,614,27);
-  const fRatio=fever>0?fever/240:feverCharge/10;
+  const fRatio=fever>0?fever/120:feverCharge/10;
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(588,35,84,8);
   ctx.fillStyle=fever>0?(frame%8<4?'#fff':'#ffd54f'):'#ffe066';
   ctx.fillRect(588,35,84*Math.min(fRatio,1),8);
