@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>점프 점프 런!</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1e2a3a;color:#fff;font-family:sans-serif}
+  h1{margin:0 0 8px}
+  p{margin:4px 0 12px;color:#bcd}
+  #wrap{position:relative}
+  canvas{background:#87ceeb;border-radius:8px;display:block;max-width:95vw}
+  #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.5);border-radius:8px}
+  #msg{text-align:center;white-space:pre-line;line-height:1.4;padding:0 12px;font-size:24px;margin-bottom:14px;font-weight:bold}
+  button{font-size:20px;padding:10px 28px;border:0;border-radius:8px;background:#ffcc33;cursor:pointer;font-weight:bold}
+  button:hover{background:#ffd966}
+</style>
+</head>
+<body>
+<h1>점프 점프 런!</h1>
+<p>스페이스바(또는 화면 터치)로 점프! 장애물을 피해 끝까지 도착하세요.</p>
+<div id="wrap">
+  <canvas id="c" width="720" height="300"></canvas>
+  <div id="overlay">
+    <div id="msg">점프 점프 런!</div>
+    <button id="startBtn">시작</button>
+  </div>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const overlay=document.getElementById('overlay'),msg=document.getElementById('msg'),btn=document.getElementById('startBtn');
+const GROUND=250,MAX=5;let GOAL=3000;
+const spd=l=>5+(l-1)*0.9+(l===5?1:0);
+const THEMES=[
+  {top:'#8ec9f0',bot:'#fff3c4',ground:'#5a9e4b',sun:[110,200,'#ffd23f']},
+  {top:'#3f9cff',bot:'#c4e8ff',ground:'#4f9a42',sun:[360,50,'#fff176']},
+  {top:'#f2a65a',bot:'#ffe3a8',ground:'#6f8f3a',sun:[600,120,'#ff9800']},
+  {top:'#ff6f61',bot:'#5b3a8c',ground:'#3d5a3a',sun:[640,215,'#ff5722']},
+  {top:'#050818',bot:'#2a2f6b',ground:'#1f3a2a',moon:[600,60]}
+];
+const STARS=Array.from({length:50},()=>({x:Math.random()*720,y:Math.random()*190,ph:Math.random()*6.28,r:1+Math.random()*1.5}));
+let p,obs,dist,running=false,raf,level=1,next=0,frame=0;
+const HINTS={2:'새가 날아와요! 점프하면 부딪히니 그대로 지나가세요.',3:'아주 높은 기둥은 더블 점프로 넘으세요!',4:'움직이는 장애물이 나와요. 갑자기 달려오고, 통통 튀어요!',5:'땅이 끊긴 구덩이를 점프로 건너세요!'};
+function reset(){
+  p={x:60,y:GROUND-40,w:36,h:40,vy:0,on:true,jumps:0};
+  obs=[];dist=0;frame=0;
+  GOAL=level===5?5200:3000;let x=600;const sp=spd(level);
+  const gap=()=>sp*(52-level*2-(level===5?5:0))+Math.random()*sp*(level===5?20:25);
+  while(x<GOAL-300){
+    // 이번 칸에 나올 장애물 종류 고르기 (단계가 올라갈수록 종류가 늘어남)
+    const P=[['bird',level>=2?0.18:0],['tall',level>=3?0.16:0],['mover',level>=4?0.2:0],['pit',level>=5?0.18:0]];
+    let q=Math.random(),kind='ground';
+    for(const [k,pr] of P){if(q<pr){kind=k;break;}q-=pr;}
+    if(kind==='bird'){
+      obs.push({type:'bird',x,w:44,h:30,y:GROUND-100});x+=44;
+    }else if(kind==='tall'){
+      const h=130+Math.random()*20;obs.push({type:'tall',x,w:30,h,y:GROUND-h});x+=30;
+    }else if(kind==='mover'){
+      const h=34+Math.random()*16;
+      if(Math.random()<0.5)obs.push({type:'rush',x,w:30,h,y:GROUND-h});
+      else obs.push({type:'hop',x,w:30,h,y:GROUND-h,ph:Math.random()*6.28,lift:0});
+      x+=30;
+    }else if(kind==='pit'){
+      const w=130+Math.random()*70;obs.push({type:'pit',x,w,h:0,y:GROUND});x+=w;
+    }else{
+      let n=1;
+      if(level>=2&&Math.random()<0.25+level*0.08)n=(level>=3&&Math.random()<(level===5?0.6:0.4))?3:2;
+      for(let i=0;i<n;i++){
+        const w=24+Math.random()*16,h=30+Math.random()*25;
+        obs.push({type:'ground',x,w,h,y:GROUND-h});
+        x+=w+(i<n-1?sp*8:0);
+      }
+    }
+    x+=gap();
+  }
+}
+function jump(){
+  if(!running)return;
+  if(p.on){p.vy=-13;p.on=false;p.jumps=1;}
+  else if(p.jumps<2){p.vy=-12;p.jumps=2;}
+}
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump();}});
+cv.addEventListener('pointerdown',jump);
+function end(win){
+  running=false;cancelAnimationFrame(raf);
+  if(win&&level<MAX){msg.textContent='🎉 '+level+'단계 성공!\n'+(level+1)+'단계: '+HINTS[level+1];btn.textContent=(level+1)+'단계 시작';next=level+1;}
+  else if(win){msg.textContent='🏆 모든 단계 클리어!';btn.textContent='처음부터 다시';next=1;}
+  else{msg.textContent='💥 장애물에 부딪혔어요! ('+level+'단계)';btn.textContent='다시 시작';next=level;}
+  overlay.style.display='flex';
+}
+function start(){if(next)level=next;reset();running=true;overlay.style.display='none';btn.blur();loop();}
+btn.onclick=start;
+function loop(){
+  if(!running)return;
+  const speed=spd(level);dist+=speed;
+  frame++;
+  p.vy+=0.7;p.y+=p.vy;
+  if(p.y>=GROUND-p.h){
+    const cx=p.x+p.w/2;
+    if(obs.some(o=>o.type==='pit'&&cx>o.x&&cx<o.x+o.w))return end(false);
+    p.y=GROUND-p.h;p.vy=0;p.on=true;p.jumps=0;
+  }
+  for(const o of obs){
+    o.x-=speed;
+    if(o.type==='rush'&&o.x<p.x+430)o.x-=speed*0.6;
+    if(o.type==='hop')o.lift=Math.abs(Math.sin(frame*0.06+o.ph))*70;
+    if(o.type==='pit')continue;
+    const y=o.y-(o.lift||0);
+    if(p.x+p.w-4>o.x&&p.x+4<o.x+o.w&&p.y+p.h>y&&p.y+3<y+o.h){return end(false);}
+  }
+  if(dist>=GOAL)return end(true);
+  draw();
+  raf=requestAnimationFrame(loop);
+}
+function drawBg(){
+  const th=THEMES[level-1];
+  const g=ctx.createLinearGradient(0,0,0,GROUND);g.addColorStop(0,th.top);g.addColorStop(1,th.bot);
+  ctx.fillStyle=g;ctx.fillRect(0,0,720,300);
+  if(level===5){
+    const t=Date.now()/300;
+    for(const s of STARS){ctx.globalAlpha=0.35+0.65*Math.abs(Math.sin(t+s.ph));ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.28);ctx.fill();}
+    ctx.globalAlpha=1;
+    ctx.fillStyle='#fffbd0';ctx.beginPath();ctx.arc(th.moon[0],th.moon[1],24,0,6.28);ctx.fill();
+    ctx.fillStyle=th.top;ctx.beginPath();ctx.arc(th.moon[0]+10,th.moon[1]-6,22,0,6.28);ctx.fill();
+  }else{
+    ctx.fillStyle=th.sun[2];ctx.beginPath();ctx.arc(th.sun[0],th.sun[1],28,0,6.28);ctx.fill();
+  }
+}
+function drawTree(o,y,cols){
+  // 충돌 범위(o.x,y,o.w,o.h) 안에 들어오는 소나무 모양
+  const tr=Math.min(14,o.h*0.22),fh=o.h-tr,cx=o.x+o.w/2;
+  ctx.fillStyle='#7a5230';ctx.fillRect(cx-o.w*0.14,y+fh,o.w*0.28,tr);
+  const layers=o.h>100?4:o.h>60?3:2,lh=fh/layers;
+  for(let i=0;i<layers;i++){
+    const top=y+i*lh*0.8,bot=top+lh*1.25,half=(o.w/2)*(0.55+0.45*(i+1)/layers);
+    ctx.fillStyle=i%2?cols[1]:cols[0];
+    ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx+half,Math.min(bot,y+fh));ctx.lineTo(cx-half,Math.min(bot,y+fh));ctx.closePath();ctx.fill();
+  }
+}
+function drawBean(){
+  // 실버그레이 콩 캐릭터 (충돌 범위는 p.w x p.h 그대로)
+  const cx=p.x+p.w/2,cy=p.y+p.h/2;
+  const step=p.on?Math.floor(frame/5)%2:0;
+  ctx.fillStyle='#8a929c';
+  ctx.beginPath();ctx.ellipse(cx-8,p.y+p.h-3,6,4,0,0,6.28);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+8,p.y+p.h-3-(step?3:0),6,4,0,0,6.28);ctx.fill();
+  ctx.save();ctx.translate(cx,cy-2);ctx.rotate(-0.12);
+  ctx.fillStyle='#c0c5cc';ctx.strokeStyle='#7d858f';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(0,0,p.w/2,p.h/2-2,0,0,6.28);ctx.fill();ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.65)';
+  ctx.beginPath();ctx.ellipse(-8,-9,4,7,-0.4,0,6.28);ctx.fill();
+  ctx.restore();
+  ctx.fillStyle='#222';
+  ctx.beginPath();ctx.arc(cx+4,cy-6,2.6,0,6.28);ctx.fill();
+  ctx.beginPath();ctx.arc(cx+13,cy-6,2.6,0,6.28);ctx.fill();
+  ctx.fillStyle='rgba(255,130,150,.7)';
+  ctx.beginPath();ctx.arc(cx+2,cy+1,3,0,6.28);ctx.fill();
+  ctx.beginPath();ctx.arc(cx+15,cy+1,3,0,6.28);ctx.fill();
+}
+function draw(){
+  drawBg();
+  ctx.fillStyle=THEMES[level-1].ground;ctx.fillRect(0,GROUND,720,50);
+  for(const o of obs){
+    const y=o.y-(o.lift||0);
+    if(o.type==='pit'){ctx.fillStyle='#0d0f18';ctx.fillRect(o.x,GROUND,o.w,50);continue;}
+    if(o.type==='bird'){
+      const f=Math.floor(frame/6)%2;
+      ctx.fillStyle='#34495e';ctx.beginPath();ctx.ellipse(o.x+22,y+18,20,10,0,0,6.28);ctx.fill();
+      ctx.beginPath();ctx.moveTo(o.x+14,y+14);ctx.lineTo(o.x+26,y+14);ctx.lineTo(o.x+20,f?y-6:y+32);ctx.fill();
+      ctx.fillStyle='#f39c12';ctx.beginPath();ctx.moveTo(o.x+2,y+16);ctx.lineTo(o.x-8,y+19);ctx.lineTo(o.x+2,y+22);ctx.fill();
+      continue;
+    }
+    drawTree(o,y,o.type==='tall'?['#1e6b3a','#14502b']:o.type==='rush'?['#e67e22','#c0651a']:o.type==='hop'?['#7ed957','#4fb339']:['#2e8b4e','#1f6b3a']);
+    if(o.type==='rush'&&o.x<p.x+430){ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(o.x+o.w,y+8,18,3);ctx.fillRect(o.x+o.w,y+o.h-12,26,3);}
+  }
+  drawBean();
+  const remain=GOAL-dist;
+  if(remain<720){ctx.fillStyle='#fff';ctx.fillRect(remain+p.x,GROUND-90,6,90);ctx.fillStyle='#e91e63';ctx.fillRect(remain+p.x+6,GROUND-90,34,22);}
+  ctx.fillStyle='#000';ctx.fillRect(10,10,200,12);ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText(level+'단계',220,22);
+  ctx.fillStyle='#4caf50';ctx.fillRect(10,10,200*Math.min(dist/GOAL,1),12);
+}
+reset();draw();
+</script>
+</body>
+</html>
